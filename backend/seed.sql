@@ -1,0 +1,2 @@
+-- Optional reference-data seed. Phase 2 has no reference tables.
+-- Intentionally inserts no users or sample transactions.

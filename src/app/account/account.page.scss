@@ -1,0 +1,22 @@
+ion-content { --background: var(--bd-background); --color: var(--bd-text); }
+.account-layout { width: min(100% - 32px, 460px); margin: 24px auto; }
+.account-form { min-width: 0; width: min(100%, 470px); margin: auto; padding: clamp(12px, 4vw, 28px); }
+header { margin-bottom: 26px; }
+header ion-icon { color: #8ca9ff; font-size: 28px; }
+h1 { font-size: clamp(30px, 5vw, 42px); margin: 8px 0; font-weight: 700; letter-spacing: -.035em; }
+p { color: var(--bd-muted); line-height: 1.45; }
+form { display: grid; gap: 13px; }
+ion-input { --border-color: #415475; --highlight-color-focused: var(--bd-action); }
+ion-button { text-transform: none; min-height: 48px; --border-radius: 10px; }
+ion-button:not([fill]) { --background: var(--bd-action); --color: #fff; }
+footer { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 24px; align-items: center; }
+a, button { color: #a9c4ff; background: transparent; padding: 5px 0; text-align: start; }
+.error { color: var(--bd-error); margin: 0; overflow-wrap: anywhere; }
+.fingerprint-status { display: flex; gap: 12px; padding: 13px; margin: 14px 0 8px; background: #151f34; border-radius: 10px; }
+.fingerprint-status ion-icon { flex: none; font-size: 24px; }
+.fingerprint-status p, .server-controls p { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.fingerprint-status.enabled { background: #123127; color: #9dedc6; }
+@media (min-width: 600px) {
+  .account-layout { margin: clamp(32px, 10vh, 96px) auto; border: 1px solid var(--bd-border); border-radius: 12px; }
+  .account-form { padding: 32px; }
+}

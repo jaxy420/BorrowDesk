@@ -1,0 +1,59 @@
+﻿ion-toolbar { --background: var(--bd-surface); --color: var(--bd-text); }
+ion-content { --background: var(--bd-background); --color: var(--bd-text); }
+main { max-width: 1100px; overflow-wrap: anywhere; margin: auto; padding: 20px clamp(16px, 5vw, 32px) 40px; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+h3 { font-size: 16px; }
+p, small { color: var(--bd-muted); }
+a, code { color: var(--bd-action); }
+label, ion-input, ion-textarea { display: block; margin-bottom: 10px; }
+ion-input, ion-textarea { --border-color: #425575; }
+input[type='datetime-local'] { display: block; width: 100%; margin-top: 5px; padding: 10px; color: inherit; background: var(--bd-surface); border: 1px solid #425575; color-scheme: dark; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+ion-button { text-transform: none; min-height: 40px; }
+ul { list-style: none; padding: 0; }
+li { padding: 9px 0; border-bottom: 1px solid var(--bd-border); }
+li button { width: 100%; padding: 4px 0; color: inherit; background: transparent; text-align: start; }
+img { max-width: min(100%, 240px); max-height: 240px; display: block; margin: 10px 0; object-fit: contain; }
+audio { max-width: 100%; }
+.error { color: var(--bd-error); }
+section { margin-top: 12px; background: var(--bd-surface); border: 1px solid var(--bd-border); border-radius: 12px; padding: clamp(14px, 3vw, 24px); }
+.buttons > * { min-width: 0; max-width: 100%; }
+.security-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; border-block: 1px solid var(--bd-border); padding: 12px 0; margin: 12px 0; }
+.security-row > div { flex: 1 1 230px; }
+.security-status { display: inline-block; margin: 0; padding: 5px 9px; border-radius: 6px; background: #22304a; }
+.security-status.enabled { background: #12372a; color: #9dedc6; }
+@media (min-width: 850px) {
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  main > :not(section) { grid-column: 1 / -1; }
+  section { margin-top: 0; }
+}
+.fingerprint-form { flex: 1 1 240px; min-width: 0; }
+.invitation-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid #374963; border-radius: 8px; margin: 10px 0; }
+.invitation-code span, .invitation-code code { display: block; overflow-wrap: anywhere; }
+.invitation-code span { margin-bottom: 4px; color: var(--bd-muted); font-size: 13px; }
+.member-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.member-row strong, .member-name { color: var(--bd-text); overflow-wrap: anywhere; }
+.person-name, .copy-action { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+img.avatar, span.avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; object-fit: cover; margin: 0; }
+.fallback-avatar { background: #263e63; color: #e8efff; font-weight: 650; }
+img.circle-photo { width: min(100%, 144px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+.copy-action { flex-wrap: wrap; }
+.invitation-code .copied-status { color: #9dedc6; margin: 0; font-weight: 600; }
+.word-count { text-align: end; font-size: 13px; margin-top: -5px; }
+input[type='file'][hidden] { display: none; }
+.profile-camera { display: grid; place-items: center; background: #000; padding: 16px; margin-block: 12px; border-radius: 10px; }
+.profile-camera video { width: min(100%, 284px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; outline: 1px solid #b9c8dd; }
+ion-toggle { --track-background: #334564; --track-background-checked: #5a74ca; --handle-background: #d8e3f4; --handle-background-checked: #f7faff; min-height: 44px; max-width: 100%; }
+.setting-option { padding-block: 8px; }
+.setting-option p { margin: 0 0 4px; font-size: 14px; }
+.password-settings { margin-top: 16px; border-top: 1px solid var(--bd-border); padding-top: 14px; }
+.password-settings summary { color: #c1d3ff; cursor: pointer; font-weight: 600; min-height: 36px; }
+ion-toast { --background: #213451; --color: #f5f8ff; --border-radius: 10px; }
+
+.section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.single-form { grid-column: 1 / -1; width: min(100%, 540px); margin: 0 auto; }
+.overdue-action { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--bd-error); margin-block: 12px; }
+.profile-photo-actions { margin-top: 12px; }
+@media (max-width: 600px) {
+  .group-actions ion-button { flex: 1 1 0; }
+}

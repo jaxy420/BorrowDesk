@@ -1,0 +1,115 @@
+﻿<ion-content>
+  <main class="account-layout">
+    <section class="account-form">
+      <header>
+        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+        <h1>BorrowDesk</h1>
+        <p>{{ registration ? 'Create your account' : 'Sign in' }}</p>
+      </header>
+      @if (route.snapshot.queryParamMap.get('expired') === '1') {
+      <p role="status">Your session ended. Sign in again.</p>
+      }
+      <form (ngSubmit)="submit()">
+        @if (registration) {
+        <ion-input
+          name="displayName"
+          label="Name"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="name"
+          required
+          [(ngModel)]="name"
+        ></ion-input>
+        }
+        <ion-input
+          name="email"
+          label="Email address"
+          labelPlacement="stacked"
+          fill="outline"
+          type="email"
+          autocomplete="email"
+          required
+          [(ngModel)]="email"
+        ></ion-input>
+        <ion-input
+          name="password"
+          label="Password"
+          labelPlacement="stacked"
+          fill="outline"
+          type="password"
+          [autocomplete]="registration ? 'new-password' : 'current-password'"
+          required
+          [(ngModel)]="password"
+        ></ion-input>
+        @if (device.native && serverMessage && !showServer) {
+        <p role="status">{{ serverMessage }}</p>
+        } @if (showServer) {
+        <ion-input
+          name="server"
+          label="API server address"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="http://192.168.1.20:3000"
+          [(ngModel)]="address"
+        ></ion-input>
+        @if (device.native) {
+        <button type="button" [disabled]="discovering || busy" (click)="findServer()">
+          {{ discovering ? 'Looking on Wi-Fi…' : 'Find BorrowDesk server' }}
+        </button>
+        @if (serverMessage) {
+        <p role="status">{{ serverMessage }}</p>
+        } } } @if (error) {
+        <p role="alert" class="error">{{ error }}</p>
+        }
+        <ion-button type="submit" expand="block" [disabled]="busy"
+          >{{ busy ? 'Please wait…' : registration ? 'Register' : 'Sign in' }}</ion-button
+        >
+      </form>
+      @if (!registration && device.native) {
+      <div class="fingerprint-status" [class.enabled]="fingerprintEnabled">
+        <ion-icon name="fingerprint-outline" aria-hidden="true"></ion-icon>
+        <div>
+          @if (fingerprintEnabled) {
+          <strong>Fingerprint enabled</strong>
+          @if (savedEmail) {
+          <p>{{ fingerprintAccount || savedEmail }}</p>
+          } } @else if (!biometricReady) { <strong>Fingerprint unavailable</strong>
+          <p>Check Android’s fingerprint settings or use your password.</p>
+          } @else if (savedAddress) {
+          <strong>Fingerprint uses another server</strong>
+          <button type="button" (click)="address = savedAddress">Use saved server</button>
+          } @else {
+          <strong>Fingerprint not set up</strong>
+          <p>Sign in with your password, then enable it in Profile and Settings.</p>
+          }
+        </div>
+      </div>
+      @if (fingerprintEnabled) { @if (fingerprintAccounts.length > 1) {
+      <label
+        >Fingerprint account
+        <select [(ngModel)]="fingerprintAccount">
+          @for (email of fingerprintAccounts; track email) {
+          <option [value]="email">{{ email }}</option>
+          }
+        </select>
+      </label>
+      }
+      <ion-button expand="block" fill="outline" [disabled]="busy" (click)="fingerprint()"
+        >Sign in with fingerprint</ion-button
+      >
+      } }
+      <footer>
+        <a [routerLink]="registration ? '/login' : '/register'"
+          >{{ registration ? 'Back to sign in' : 'Register an account' }}</a
+        >
+        @if (showServer) {
+        <button type="button" (click)="showServer = false">
+          {{ registration ? 'Back to registration' : 'Back to sign in' }}
+        </button>
+        } @else {
+        <button type="button" (click)="showServer = true">Advanced Connection Settings</button>
+        }
+      </footer>
+    </section>
+  </main>
+</ion-content>

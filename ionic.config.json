@@ -1,0 +1,7 @@
+{
+  "name": "BorrowDesk",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

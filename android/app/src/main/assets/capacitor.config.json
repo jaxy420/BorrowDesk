@@ -1,0 +1,13 @@
+{
+	"appId": "org.borrowdesk.app",
+	"appName": "BorrowDesk",
+	"webDir": "www",
+	"loggingBehavior": "none",
+	"server": {
+		"androidScheme": "https",
+		"cleartext": true
+	},
+	"android": {
+		"allowMixedContent": true
+	}
+}

@@ -1,0 +1,163 @@
+﻿.group-overview {
+  grid-column: 1 / -1;
+}
+
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.group-heading h2,
+.group-heading p {
+  margin: 0;
+}
+
+img.group-thumbnail {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  object-fit: cover;
+  border-radius: 50%;
+  margin: 0;
+}
+
+.group-members .member-row {
+  align-items: center;
+}
+
+.group-equipment a,
+.group-equipment button span {
+  color: #bed3ff;
+}
+
+.group-equipment li button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+
+.group-equipment a:focus-visible,
+.group-equipment button:focus-visible,
+.group-equipment select:focus-visible,
+section[tabindex]:focus-visible {
+  outline: 2px solid #a9c5ff;
+  outline-offset: 3px;
+}
+
+.owned-item {
+  width: 100%;
+  min-height: 44px;
+  color: var(--bd-text);
+  background: transparent;
+  text-align: start;
+}
+
+.owned-item:focus-visible {
+  outline: 2px solid #a9c5ff;
+}
+
+.equipment-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.group-equipment button small {
+  display: block;
+  margin-top: 4px;
+}
+
+.item-state { text-transform: capitalize; }
+.equipment-detail { grid-column: 1 / -1; }
+
+.equipment-filters input[type='date'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px;
+  background: var(--bd-surface);
+  color: var(--bd-text);
+  border: 1px solid var(--bd-border);
+  color-scheme: dark;
+}
+
+.activity-filters p { margin-block: 8px; }
+
+.activity-list .loan-row { color: var(--bd-text); }
+.activity-list .loan-row:focus-visible { outline: 2px solid #a9c5ff; }
+
+@media (max-width: 400px) {
+  .activity-filters > .equipment-filters:first-child { grid-template-columns: 1fr; gap: 0; }
+}
+
+.equipment-summary { display: flex; align-items: center; gap: 16px; margin-block: 14px; }
+.equipment-summary h2, .equipment-summary p { margin-block: 4px; }
+.equipment-summary img.circle-photo { width: 88px; max-width: 29%; margin: 0; }
+.equipment-options summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; }
+
+.equipment-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.equipment-action-row:empty { display: none; }
+.equipment-action-row > ion-button { margin: 0; min-height: 44px; max-width: 100%; }
+.equipment-option-buttons { padding-bottom: 10px; }
+.equipment-detail .equipment-options { border-top: 1px solid var(--bd-border); margin-top: 14px; }
+.equipment-detail .equipment-options summary:focus-visible { outline: 2px solid #a9c5ff; }
+.equipment-request { max-width: 680px; }
+.equipment-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.equipment-date-fields input { min-width: 0; min-height: 44px; }
+
+@media (max-width: 520px) {
+  .equipment-date-fields { grid-template-columns: 1fr; gap: 0; }
+  .equipment-option-buttons > ion-button { flex: 1 1 100%; }
+}
+
+.activity-back {
+  --color: var(--bd-text);
+  --padding-start: 10px;
+  --padding-end: 12px;
+  margin-inline: 6px 4px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.activity-back ion-icon { font-size: 18px; }
+
+@media (max-width: 480px) {
+  .activity-back-destination { display: none; }
+}
+
+.membership-options {
+  border-top: 1px solid var(--bd-border);
+  margin-top: 14px;
+}
+
+.membership-options summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+
+.membership-options summary:focus-visible { outline: 2px solid #a9c5ff; }
+.membership-options p { margin: 0 0 8px; }
+
+.loan-facts.group-health-facts { grid-template-columns: minmax(0, 1fr) auto; }
+
+.profile-contact { margin-block: 14px; }
+.phone-sharing-toggle::part(label) { white-space: normal; }
+.profile-contact p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+
+.profile-sharing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.profile-sharing > div { overflow-wrap: anywhere; }
+
+.photo-draft { margin-block: 12px; }
+.photo-draft img { margin: 0 0 8px; }

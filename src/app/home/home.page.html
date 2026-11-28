@@ -1,0 +1,105 @@
+﻿<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>Home</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/workspace/notifications" aria-label="Notifications">
+        <ion-icon name="notifications-outline" slot="start" aria-hidden="true"></ion-icon>
+        @if (notifications.unread()) { {{ notifications.unread() }} }
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="overview">
+    <header class="welcome">
+      <h1>BorrowDesk</h1>
+      <p>Share equipment with your groups, request to borrow what you need, and track pickups and returns.</p>
+      @if (groupName) {
+      <a class="group-link" routerLink="/workspace/groups" [queryParams]="{ group: groupId }">
+        <ion-icon class="group-symbol" name="people-outline" aria-hidden="true"></ion-icon>
+        <span class="group-link-text">
+          <span>Current group</span>
+          <strong>{{ groupName }}</strong>
+        </span>
+        <ion-icon class="group-chevron" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+      </a>
+      }
+    </header>
+    @if (error) {
+    <p class="activity" role="alert">{{ error }}</p>
+    } @else if (loading) {
+    <p class="intro" role="status">Loading your groups…</p>
+    } @else if (groupCount) {
+    <section class="home-group">
+      <h2>Equipment</h2>
+      <p class="inventory-count">{{ available }} available of {{ total }} listed</p>
+      <form class="equipment-search" (ngSubmit)="findEquipment()">
+        <ion-input
+          name="equipmentSearch"
+          aria-label="Equipment search"
+          placeholder="Search equipment"
+          fill="outline"
+          [(ngModel)]="search"
+        ></ion-input>
+        <ion-button type="submit">{{ search.trim() ? 'Search' : 'Browse' }}</ion-button>
+      </form>
+      <div class="actions">
+        <ion-button fill="outline" routerLink="/workspace/add" [queryParams]="{ from: 'home' }"
+          >Add equipment</ion-button
+        >
+        <ion-button fill="outline" routerLink="/workspace/my-items">My equipment</ion-button>
+      </div>
+      @for (item of preview; track item.id) {
+      <a class="loan-row" routerLink="/workspace/inventory" [queryParams]="{ group: groupId, search: item.name }"
+        ><strong>{{ item.name }}</strong><small>{{ item.category }}</small></a
+      >
+      }
+    </section>
+    <section class="home-tasks">
+      <h2>Borrowing</h2>
+      @if (incoming) {
+      <a class="loan-row" routerLink="/workspace/loans" [queryParams]="{ filter: 'incoming' }"
+        >{{ incoming }} awaiting approval</a
+      >
+      } @if (borrowed) {
+      <a class="loan-row" routerLink="/workspace/loans" [queryParams]="{ filter: 'mine' }"
+        >{{ borrowed }} borrowed by me</a
+      >
+      } @if (lent) {
+      <a class="loan-row" routerLink="/workspace/loans" [queryParams]="{ filter: 'lent' }">{{ lent }} lent by me</a> }
+      @if (returns) {
+      <a class="loan-row" routerLink="/workspace/loans" [queryParams]="{ filter: 'returns' }"
+        >{{ returns }} pending returns</a
+      >
+      } @if (overdue) {
+      <a class="loan-row urgent" routerLink="/workspace/loans" [queryParams]="{ filter: 'overdue' }"
+        >{{ overdue }} overdue</a
+      >
+      } @if (dueToday) {
+      <p class="intro">{{ dueToday }} due today</p>
+      } @if (!incoming && !borrowed && !lent && !returns && !overdue && !dueToday) {
+      <p>No borrowing tasks right now.</p>
+      } @if (activity.length) {
+      <div class="activity-heading">
+        <h2>Recent activity</h2>
+        <a routerLink="/workspace/loans">View all</a>
+      </div>
+      @for (entry of activity; track entry.id) {
+      <a class="loan-row" routerLink="/workspace/loan" [queryParams]="{ id: entry.id }"
+        >{{ entry.item_name }}<small>{{ entry.status.replace('_', ' ') }}</small></a
+      >
+      } }
+    </section>
+    } @else {
+    <section>
+      <h2>Start with a group</h2>
+      <p>Create a private group for your equipment or join with an invitation code.</p>
+      <div class="actions">
+        <ion-button routerLink="/workspace/create-group">Create group</ion-button>
+        <ion-button fill="outline" routerLink="/workspace/join-group">Join group</ion-button>
+      </div>
+    </section>
+    }
+  </main>
+</ion-content>

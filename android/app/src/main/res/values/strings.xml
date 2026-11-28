@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BorrowDesk</string>
+    <string name="title_activity_main">BorrowDesk</string>
+    <string name="package_name">org.borrowdesk.app</string>
+    <string name="custom_url_scheme">org.borrowdesk.app</string>
+</resources>

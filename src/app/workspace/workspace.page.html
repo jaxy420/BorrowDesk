@@ -1,0 +1,1284 @@
+﻿<ion-header class="ion-no-border">
+  <ion-toolbar>
+    @if (['manage', 'add', 'inventory', 'create-group', 'join-group'].includes(section)) {
+    <ion-buttons slot="start"><ion-button routerLink="/workspace/groups">Groups</ion-button></ion-buttons> } @if
+    (section === 'loan' || section === 'notifications' || section === 'checkin') {
+    <ion-buttons slot="start">
+      <ion-button
+        class="activity-back"
+        fill="clear"
+        routerLink="/workspace/loans"
+        [queryParams]="activityBackParams"
+        aria-label="Back to Activity"
+      >
+        <ion-icon slot="start" [icon]="activityBackIcon" aria-hidden="true"></ion-icon>
+        Back<span class="activity-back-destination">&nbsp;to Activity</span>
+      </ion-button>
+    </ion-buttons>
+    }
+    <ion-title>{{ labels[section] || 'BorrowDesk' }}</ion-title>
+    @if (section === 'loans') {
+    <ion-buttons slot="end"
+      ><ion-button routerLink="/workspace/notifications"
+        >Alerts @if (notifications.unread()) { ({{ notifications.unread() }}) }</ion-button
+      ></ion-buttons
+    >
+    } @if (refreshable) {
+    <ion-buttons slot="end"
+      ><ion-button (click)="run(refreshPage.bind(this))" [disabled]="busy">Refresh</ion-button></ion-buttons
+    >
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main>
+    @if (busy) {
+    <p role="status">Working…</p>
+    } @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+    } @if (!selected && (section === 'groups' || section === 'manage' || section === 'inventory' || section === 'add'))
+    { @if (groups.length) {
+    <label
+      >Current group
+      <select
+        [(ngModel)]="groupId"
+        (ngModelChange)="invite = ''; resetEquipmentFilters(); run(loadGroup.bind(this))"
+        [disabled]="busy"
+      >
+        @for (entry of groups; track entry.id) {
+        <option [ngValue]="entry.id">{{ entry.name }}</option>
+        }
+      </select>
+    </label>
+    } @else if (!busy && section !== 'groups') {
+    <p>No groups yet. <a routerLink="/workspace/groups">Create or join a group.</a></p>
+    } } @switch (section) { @case ('groups') { @if (!selected && !editing) {
+    <div class="group-actions buttons">
+      <ion-button routerLink="/workspace/create-group">Create group</ion-button>
+      <ion-button fill="outline" routerLink="/workspace/join-group">Join group</ion-button>
+    </div>
+    @if (group; as active) {
+    <section class="group-overview" aria-labelledby="group-name" [attr.aria-busy]="busy">
+      <div class="group-heading">
+        @if (groupImage) { <img class="group-thumbnail" [src]="groupImage" alt="" /> }
+        <div>
+          <h2 id="group-name">{{ active.name }}</h2>
+          @if (active.description) {
+          <p>{{ active.description }}</p>
+          }
+        </div>
+      </div>
+      @if (invite && active.owner_id === userId) {
+      <div class="invitation-code">
+        <div><span>Invitation code</span><code>{{ invite }}</code></div>
+        <div class="copy-action">
+          <ion-button fill="outline" size="small" (click)="run(copyInvite.bind(this))">Copy code</ion-button>
+          @if (device.native) {
+          <ion-button fill="outline" size="small" (click)="run(shareInvite.bind(this))">Share</ion-button> } @if
+          (copiedInvite === invite) { <span class="copied-status" role="status">Copied successfully</span> }
+        </div>
+      </div>
+      }
+      <div class="buttons">
+        <ion-button routerLink="/workspace/add" [queryParams]="{ from: 'groups' }" fill="outline"
+          >Add equipment</ion-button
+        >
+        @if (active.owner_id === userId) {
+        <ion-button routerLink="/workspace/manage" fill="outline">Group settings</ion-button>
+        }
+      </div>
+      @if (active.owner_id !== userId && userId; as id) {
+      <details class="membership-options">
+        <summary>Membership</summary>
+        <p>Leaving removes your equipment listings from this group. Resolve open loans and equipment issues first.</p>
+        <ion-button color="danger" fill="outline" [disabled]="busy" (click)="run(removeMember.bind(this, id))"
+          >Leave group</ion-button
+        >
+      </details>
+      }
+    </section>
+    @if (!selected && !editing) {
+    <section class="group-equipment">
+      <div class="section-heading">
+        <h2 #equipmentHeading tabindex="-1">Group equipment</h2>
+        <a routerLink="/workspace/my-items" [queryParams]="{group: groupId}">My items in this group</a>
+      </div>
+      <ng-container *ngTemplateOutlet="equipmentFilters"></ng-container>
+      <ng-container *ngTemplateOutlet="equipmentRows"></ng-container>
+    </section>
+    }
+    <section class="group-members" aria-labelledby="group-members-heading" [attr.aria-busy]="busy">
+      <h2 id="group-members-heading">Members ({{ active.member_count }})</h2>
+      <ul>
+        @for (member of members; track member.id) {
+        <li class="member-row">
+          <span class="person-name">
+            @if (avatars[member.id]) { <img class="avatar" [src]="avatars[member.id]" alt="" /> } @else {
+            <span class="avatar fallback-avatar" aria-hidden="true">{{ member.display_name.slice(0,1) }}</span> }
+            <strong>{{ member.display_name }}</strong> </span
+          >@if (member.id === active.owner_id) { <small>Group leader</small> } @if (member.id === userId) {
+          <small>You</small> }
+        </li>
+        }
+      </ul>
+    </section>
+    } @else if (!busy) {
+    <p>Join with an invitation code or create a group to start lending.</p>
+    } } } @case ('create-group') {
+    <section class="single-form" aria-label="Create group">
+      <ion-input label="Group name" labelPlacement="stacked" fill="outline" [(ngModel)]="newGroupName"></ion-input>
+      <ion-textarea
+        label="Description"
+        labelPlacement="stacked"
+        fill="outline"
+        [(ngModel)]="newGroupDescription"
+      ></ion-textarea>
+      <ion-button [disabled]="busy" (click)="run(createGroup.bind(this))">Create group</ion-button>
+    </section>
+    } @case ('join-group') {
+    <section class="single-form" aria-label="Join group">
+      <ion-input label="Invitation code" labelPlacement="stacked" fill="outline" [(ngModel)]="code"></ion-input>
+      <ion-button [disabled]="busy" (click)="run(joinGroup.bind(this))">Join group</ion-button>
+    </section>
+    } @case ('manage') { @if (group && group.owner_id === userId) {
+    <section aria-labelledby="group-health-heading">
+      <div class="section-heading">
+        <h2 id="group-health-heading">Group health</h2>
+        <ion-button
+          fill="outline"
+          [disabled]="busy"
+          (click)="run(loadGroupHealth.bind(this))"
+          aria-label="Refresh group health"
+          >Refresh</ion-button
+        >
+      </div>
+      @if (groupHealth; as health) {
+      <p role="status">
+        {{ health.requests || health.reservations || health.loans || health.returns || health.incidents ? 'Resolve these
+        before deleting the group.' : 'No open transactions or incidents block group deletion.' }}
+      </p>
+      <dl class="loan-facts group-health-facts">
+        <dt>Pending requests</dt>
+        <dd>{{ health.requests }}</dd>
+        <dt>Reservations</dt>
+        <dd>{{ health.reservations }}</dd>
+        <dt>Active loans</dt>
+        <dd>{{ health.loans }}</dd>
+        <dt>Pending returns</dt>
+        <dd>{{ health.returns }}</dd>
+        <dt>Unresolved incidents</dt>
+        <dd>{{ health.incidents }}</dd>
+      </dl>
+      } @else if (!busy) {
+      <p>Group health is unavailable. Refresh to try again.</p>
+      }
+    </section>
+    <section>
+      <h2>Group details</h2>
+      <ion-input label="Group name" labelPlacement="stacked" fill="outline" [(ngModel)]="groupName"></ion-input>
+      <ion-textarea
+        label="Description"
+        labelPlacement="stacked"
+        fill="outline"
+        [(ngModel)]="groupDescription"
+      ></ion-textarea>
+      <ion-button
+        fill="outline"
+        [disabled]="busy"
+        (click)="groupFile.click()"
+        aria-label="Pick group image from gallery"
+        >Pick from gallery</ion-button
+      >
+      <input
+        hidden
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        #groupFile
+        (change)="run(groupPhoto.bind(this, groupFile.files?.[0])); groupFile.value = ''"
+      />
+      <ion-button [disabled]="busy" (click)="run(editGroup.bind(this))">Save group details</ion-button>
+    </section>
+    <section>
+      <h2>Invitations and members</h2>
+      @if (invite) {
+      <div class="invitation-code">
+        <div><span>Invitation code</span><code>{{ invite }}</code></div>
+        <div class="copy-action">
+          <ion-button fill="outline" size="small" (click)="run(copyInvite.bind(this))">Copy code</ion-button>
+          @if (device.native) {
+          <ion-button fill="outline" size="small" (click)="run(shareInvite.bind(this))">Share</ion-button> } @if
+          (copiedInvite === invite) { <span class="copied-status" role="status">Copied successfully</span> }
+        </div>
+      </div>
+      }
+      <ion-button fill="outline" [disabled]="busy" (click)="run(rotateInvite.bind(this))"
+        >Regenerate invitation</ion-button
+      >
+      <ul>
+        @for (member of members; track member.id) {
+        <li class="member-row">
+          <span class="person-name">
+            @if (avatars[member.id]) { <img class="avatar" [src]="avatars[member.id]" alt="" /> } @else {
+            <span class="avatar fallback-avatar" aria-hidden="true">{{ member.display_name.slice(0,1) }}</span> }
+            <strong class="member-name">{{ member.display_name }}</strong>
+          </span>
+          @if (member.id === userId) { <small>Group leader · You</small> } @if (member.id !== userId) {
+          <details>
+            <summary>Member options</summary>
+            <ion-button fill="outline" [disabled]="busy" (click)="run(removeMember.bind(this, member.id))"
+              >Remove member</ion-button
+            >
+          </details>
+          }
+        </li>
+        }
+      </ul>
+    </section>
+    <section>
+      <h2>Listing moderation</h2>
+      <ul>
+        @for (item of items; track item.id) {
+        <li>
+          {{ item.name }} @if (item.restricted_at) { <small>Restricted</small> }
+          <details>
+            <summary>Moderation options</summary>
+            <ion-button
+              fill="outline"
+              [disabled]="busy"
+              (click)="run(moderate.bind(this, item, item.restricted_at ? 'restore' : 'restrict'))"
+              >{{ item.restricted_at ? 'Restore listing' : 'Restrict listing' }}</ion-button
+            >
+            <ion-button fill="outline" [disabled]="busy" (click)="run(moderate.bind(this, item, 'remove'))"
+              >Remove listing</ion-button
+            >
+          </details>
+        </li>
+        }
+      </ul>
+    </section>
+    <section>
+      <h2>Leadership</h2>
+      <label
+        >New leader
+        <select [(ngModel)]="nextLeader">
+          <option [ngValue]="0">Choose an active member</option>
+          @for (member of members; track member.id) { @if (member.id !== userId) {
+          <option [ngValue]="member.id">{{ member.display_name }}</option>
+          } }
+        </select></label
+      >
+      <ion-button fill="outline" [disabled]="busy || !nextLeader" (click)="run(transferGroup.bind(this))"
+        >Transfer leadership</ion-button
+      >
+      <details class="membership-options">
+        <summary>Leave as leader</summary>
+        <p>Choose your successor above. Resolve your requests, loans and equipment incidents before leaving.</p>
+        <ion-button
+          color="danger"
+          fill="outline"
+          [disabled]="busy || !nextLeader"
+          (click)="run(transferGroup.bind(this, true))"
+          >Transfer and leave</ion-button
+        >
+      </details>
+      <details class="membership-options">
+        <summary>Delete group</summary>
+        <p>Deletion requires all group requests, loans and equipment incidents to be resolved.</p>
+        <ion-button color="danger" fill="outline" [disabled]="busy" (click)="run(deleteGroup.bind(this))"
+          >Delete group</ion-button
+        >
+      </details>
+    </section>
+    } @else {
+    <p>Group settings are available to the group leader.</p>
+    } } @case ('inventory') { @if (group && !selected && !editing) {
+    <section class="group-equipment">
+      <div class="section-heading">
+        <h2 #equipmentHeading tabindex="-1">Group equipment</h2>
+        <ion-button fill="outline" (click)="startEditing()">Add equipment</ion-button>
+      </div>
+      <ng-container *ngTemplateOutlet="equipmentFilters"></ng-container>
+      <ng-container *ngTemplateOutlet="equipmentRows"></ng-container>
+    </section>
+    } } @case ('my-items') { @if (!selected && !editing) {
+    <section class="group-equipment">
+      <h2 #equipmentHeading tabindex="-1">My equipment</h2>
+      <label
+        >Group
+        <select [(ngModel)]="groupScope" (ngModelChange)="category = ''">
+          <option [ngValue]="0">All my groups</option>
+          @for (entry of groups; track entry.id) {
+          <option [ngValue]="entry.id">{{ entry.name }}</option>
+          }
+        </select>
+      </label>
+      <ng-container *ngTemplateOutlet="equipmentFilters"></ng-container>
+      <ng-container *ngTemplateOutlet="equipmentRows"></ng-container>
+    </section>
+    <section class="group-equipment" aria-label="Needs attention">
+      <h2>Needs attention ({{ attentionLoans.length }})</h2>
+      @for (loan of attentionLoans; track loan.id) {
+      <a class="loan-row" routerLink="/workspace/loan" [queryParams]="{id: loan.id}"
+        >{{ loan.item_name }}<small>{{ attentionLabel(loan) }}</small></a
+      >
+      } @empty {
+      <p>No urgent lending tasks.</p>
+      }
+    </section>
+    } } @case ('loans') {
+    <div class="activity-filters">
+      <div class="equipment-filters">
+        <label
+          >Transaction status
+          <select [(ngModel)]="loanFilter">
+            <option value="all">All statuses</option>
+            <option value="reserved">Reservations</option>
+            <option value="mine">Borrowed by me</option>
+            <option value="lent">Lent by me</option>
+            <option value="incoming">Incoming requests</option>
+            <option value="submitted">Submitted requests</option>
+            <option value="current">Current loans and reservations</option>
+            <option value="overdue">Overdue</option>
+            <option value="returns">Pending returns</option>
+            <option value="extensions">Schedule proposals</option>
+            <option value="history">Transaction history</option>
+            <option value="archived">Archived</option>
+          </select>
+        </label>
+        <label
+          >Pickup date
+          <select [(ngModel)]="pickupPeriod">
+            <option value="all">Any date</option>
+            <option value="today">Today</option>
+            <option value="week">Next 7 days</option>
+            <option value="custom">Custom range</option>
+          </select>
+        </label>
+      </div>
+      @if (pickupPeriod === 'custom') {
+      <div class="equipment-filters">
+        <label>From <input type="date" [(ngModel)]="activityFrom" /></label>
+        <label>Through <input type="date" [(ngModel)]="activityTo" /></label>
+      </div>
+      @if (invalidPickupRange) {
+      <p class="error" role="alert">The end date must be on or after the start date.</p>
+      } } @if (pickupPeriod !== 'all' || loanFilter !== 'all') {
+      <ion-button fill="outline" (click)="loanFilter = 'all'; clearPickupFilter()">Clear filters</ion-button>
+      } @if (!busy && !invalidPickupRange) {
+      <p role="status">{{ visibleLoans.length }} {{ visibleLoans.length === 1 ? 'transaction' : 'transactions' }}</p>
+      }
+    </div>
+    <section class="activity-list" aria-label="Transactions">
+      @for (loan of visibleLoans; track loan.id) {
+      <a
+        class="loan-row"
+        routerLink="/workspace/loan"
+        [queryParams]="{ id: loan.id, activityFilter: activityEntryFilter }"
+      >
+        <span
+          ><strong>{{ loan.item_name }}</strong
+          ><small
+            >{{ loan.owner_id === userId ? loan.borrower_name : loan.owner_name }} · {{ loan.status.replace('_', ' ')
+            }}</small
+          ></span
+        >
+        <span
+          ><small>{{ loan.due_at | date:'MMM d, h:mm a' }}</small>@if (dueLabel(loan)) {
+          <small class="due">{{ dueLabel(loan) }}</small> }</span
+        >
+      </a>
+      } @empty { @if (!busy && !invalidPickupRange) {
+      <p>{{ loans.length ? 'No transactions match these filters.' : 'No transactions yet.' }}</p>
+      } }
+      <ion-button fill="outline" [disabled]="busy || !exportableLoans.length" (click)="run(exportCsv.bind(this))"
+        >Export borrowing records</ion-button
+      >
+    </section>
+    } @case ('notifications') {
+    <section>
+      <h2>Notifications</h2>
+      @if (notifications.unread()) {
+      <ion-button fill="outline" [disabled]="busy" (click)="run(readAllNotices.bind(this))"
+        >Mark all as read</ion-button
+      >
+      } @for (entry of notifications.entries(); track entry.id) {
+      <button
+        type="button"
+        class="notice-row"
+        [class.unread]="!entry.read_at"
+        (click)="run(openNotice.bind(this, entry))"
+      >
+        <strong>{{ entry.title }} @if (!entry.read_at) { <span class="unread-dot" aria-label="Unread"></span> }</strong>
+        <span>{{ entry.message }}</span><small>{{ entry.created_at | date:'medium' }}</small>
+      </button>
+      } @empty {
+      <p>No notifications yet.</p>
+      }
+    </section>
+    } @case ('checkin') { @if (loans[0]; as loan) {
+    <section>
+      <h2>{{ loan.item_name }}</h2>
+      @if (pendingCheckin; as entry) { @if (loan.borrower_id === userId) {
+      <p>Confirm possession, condition and your estimated return. The agreed deadline stays in effect.</p>
+      <label
+        >Current condition
+        <select [(ngModel)]="checkinCondition">
+          <option value="">Choose a condition</option>
+          @for (condition of ['good','damaged','lost','ready','need_time']; track condition) {
+          <option [value]="condition">{{ checkinLabel(condition) }}</option>
+          }
+        </select>
+      </label>
+      <ion-textarea
+        label="Explanation"
+        fill="outline"
+        labelPlacement="stacked"
+        maxlength="500"
+        [(ngModel)]="checkinExplanation"
+      ></ion-textarea>
+      <label>Estimated return <input type="datetime-local" [(ngModel)]="estimatedReturn" /></label>
+      <div class="buttons">
+        @if (device.native) {
+        <ion-button fill="outline" (click)="run(stageCheckinPhoto.bind(this))">Take photo</ion-button> }
+        <ion-button fill="outline" (click)="checkinUpload.click()">Pick photo</ion-button>
+        <input
+          #checkinUpload
+          type="file"
+          hidden
+          accept="image/jpeg,image/png,image/webp"
+          (change)="checkinUpload.files?.[0] && run(stageCheckinPhoto.bind(this, checkinUpload.files?.[0])); checkinUpload.value = ''"
+        />
+        @if (checkinPhoto) { <ion-button fill="outline" (click)="clearCheckinPhoto()">Remove photo</ion-button> }
+        <ion-button fill="outline" (click)="run(record.bind(this, loan))"
+          >{{ recordingId ? 'Stop recording (' + elapsed + ' s)' : 'Record audio' }}</ion-button
+        >
+      </div>
+      @if (checkinPhotoUrl && section === 'checkin') {
+      <img [src]="checkinPhotoUrl" alt="Photo attached to this check-in" /> } @if (audioDrafts[loan.id]; as draft) {
+      <audio controls [src]="draft.url"></audio>
+      <ion-button fill="outline" (click)="discardAudio(loan.id)">Discard audio</ion-button>
+      }
+      <ion-button [disabled]="busy || !!recordingId" (click)="run(sendCheckin.bind(this, loan, entry))"
+        >Send update</ion-button
+      >
+      } @else {
+      <p>Awaiting response from the borrower.</p>
+      } } @else {
+      <p>This check-in is closed.</p>
+      }
+      <ion-button fill="outline" routerLink="/workspace/loan" [queryParams]="{id: loan.id}">Back to loan</ion-button>
+    </section>
+    } } @case ('loan') { @for (loan of loans; track loan.id) {
+    <section>
+      <h2>{{ loan.item_name }}</h2>
+      @if (loanImage) { <img class="circle-photo" [src]="loanImage" alt="Equipment photo" /> }
+      <p>Loan #{{ loan.id }} · {{ loan.group_name }}</p>
+      @if (canArchive(loan)) {
+      <details class="membership-options">
+        <summary>{{ isArchived(loan) ? 'Archived on this device' : 'Activity options' }}</summary>
+        <p>Your archive changes only your Activity list on this device. Loan records and evidence are kept.</p>
+        <ion-button fill="outline" [disabled]="busy" (click)="run(toggleArchive.bind(this, loan))"
+          >{{ isArchived(loan) ? 'Restore to Activity' : 'Archive transaction' }}</ion-button
+        >
+      </details>
+      } @if (loan.overdue) {
+      <div class="overdue-action">
+        <strong>Return overdue</strong>
+        @if (loan.owner_id === userId) { @if (loan.status === 'borrowed' && !pendingCheckin) {
+        <ion-button [disabled]="busy" (click)="run(requestCheckin.bind(this, loan))">Request item update</ion-button>
+        } @else if (pendingCheckin) { <span>Awaiting response</span> } } @else if (loan.status === 'borrowed') {
+        <span>Return the item and request a return below.</span>
+        }
+      </div>
+      }
+      <dl class="loan-facts">
+        <dt>Owner</dt>
+        <dd>{{ loan.owner_name }}</dd>
+        <dt>Borrower</dt>
+        <dd>{{ loan.borrower_name }}</dd>
+        <dt>Requested</dt>
+        <dd>{{ loan.created_at | date:'medium' }}</dd>
+        @if (loan.approved_at) {
+        <dt>Approved</dt>
+        <dd>{{ loan.approved_at | date:'medium' }}</dd>
+        } @if (loan.handed_over_at) {
+        <dt>Handed over</dt>
+        <dd>{{ loan.handed_over_at | date:'medium' }}</dd>
+        }
+        <dt>Return deadline</dt>
+        <dd>{{ loan.due_at | date:'medium' }} {{ dueLabel(loan) }}</dd>
+        @if (loan.return_requested_at) {
+        <dt>Return requested</dt>
+        <dd>{{ loan.return_requested_at | date:'medium' }}</dd>
+        } @if (loan.completed_at) {
+        <dt>Returned</dt>
+        <dd>{{ loan.completed_at | date:'medium' }}</dd>
+        } @if (loan.pickup_instructions) {
+        <dt>Pickup</dt>
+        <dd>{{ loan.pickup_instructions }}</dd>
+        }
+      </dl>
+      <p>
+        {{ loan.status.replace('_', ' ') }} · {{ loan.requested_start_at | date:'medium' }} to {{ loan.due_at |
+        date:'medium' }} @if (loan.overdue) { · Overdue }
+      </p>
+      <p class="person-name">
+        @if (avatars[loan.borrower_id]) { <img class="avatar" [src]="avatars[loan.borrower_id]" alt="" /> } @else {
+        <span class="avatar fallback-avatar" aria-hidden="true">{{ loan.borrower_name.slice(0,1) }}</span> }
+        <span>{{ loan.borrower_name }} · {{ loan.purpose }}</span>
+      </p>
+      @if (loan.item_description) {
+      <p>{{ loan.item_description }}</p>
+      } @if (lastReminder) {
+      <p>Last reminder {{ lastReminder | date:'medium' }}</p>
+      } @if (loan.borrower_message) {
+      <p>Message: {{ loan.borrower_message }}</p>
+      } @if (loan.status === 'pending' && loan.owner_id === userId) {
+      <ion-textarea
+        label="Decline reason (optional)"
+        labelPlacement="stacked"
+        fill="outline"
+        [(ngModel)]="conditions[loan.id]"
+      ></ion-textarea>
+      } @if (loan.owner_id === userId && (loan.status === 'approved' || loan.status === 'return_requested')) {
+      <label
+        >Condition
+        <select [(ngModel)]="conditionChoices[loan.id]">
+          <option value="">Select condition</option>
+          @if (loan.status === 'approved') { @for (choice of conditionsList; track choice) {
+          <option [value]="choice">{{ choice }}</option>
+          } } @else {
+          <option>Same condition</option>
+          <option>Normal wear</option>
+          <option>Damaged</option>
+          }
+        </select>
+      </label>
+      <ion-textarea
+        label="Condition description"
+        labelPlacement="stacked"
+        fill="outline"
+        [(ngModel)]="conditions[loan.id]"
+      ></ion-textarea>
+      <div class="buttons">
+        @if (device.native) {
+        <ion-button fill="outline" [disabled]="busy" (click)="run(reportPhoto.bind(this, loan))"
+          >Take condition photo</ion-button
+        >
+        }
+        <ion-button
+          fill="outline"
+          [disabled]="busy"
+          (click)="conditionPhoto.click()"
+          aria-label="Pick condition photo from gallery"
+          >Pick from gallery</ion-button
+        >
+        <input
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          #conditionPhoto
+          (change)="conditionPhoto.files?.[0] && run(reportPhoto.bind(this, loan, conditionPhoto.files?.[0])); conditionPhoto.value = ''"
+        />
+        <ion-button fill="outline" [disabled]="busy" (click)="run(record.bind(this, loan))"
+          >{{ recordingId === loan.id ? 'Stop recording (' + elapsed + ' s)' : 'Record audio' }}</ion-button
+        >
+      </div>
+      @if (audioDrafts[loan.id]; as draft) {
+      <audio controls [src]="draft.url"></audio>
+      <ion-button fill="outline" [disabled]="busy || !!recordingId" (click)="discardAudio(loan.id)"
+        >Discard recording</ion-button
+      >
+      } @if (loan.status === 'return_requested') {
+      <ion-toggle
+        [checked]="!!returnUnavailable[loan.id]"
+        (ionChange)="returnUnavailable[loan.id] = $event.detail.checked"
+      >
+        Mark item unavailable after return
+      </ion-toggle>
+      } }
+      <div class="buttons">
+        @for (action of loanActions(loan); track action) {
+        <ion-button
+          [color]="['approve', 'handover', 'complete'].includes(action) ? 'success' : 'primary'"
+          [fill]="['reject', 'cancel'].includes(action) ? 'outline' : 'solid'"
+          [disabled]="busy || !!recordingId"
+          (click)="run(changeLoan.bind(this, loan, action))"
+          >{{ action === 'return' ? 'Request return' : action === 'complete' ? 'Confirm return' : action === 'handover'
+          ? 'Confirm handover' : action }}</ion-button
+        >
+        }
+      </div>
+      @if (loanDetails; as detail) { @if (['approved', 'borrowed', 'return_requested'].includes(loan.status)) {
+      <h3>Item updates</h3>
+      @if (latestCheckin; as entry) {
+      <p>
+        Latest borrower update - {{ entry.responded_at | date:'medium' }} - {{ checkinLabel(entry.condition_update) }}
+      </p>
+      } @else if (loan.current_condition) {
+      <p>Recorded condition: {{ loan.current_condition }}</p>
+      } @if (loan.owner_id === userId && loan.status === 'borrowed' && !pendingCheckin && !loan.overdue) {
+      <ion-button [disabled]="busy" (click)="run(requestCheckin.bind(this, loan))">Request item update</ion-button>
+      } @if (pendingCheckin; as request) {
+      <p role="status">Awaiting response - {{ request.sent_at | date:'medium' }}</p>
+      @if (loan.borrower_id === userId) {
+      <ion-button routerLink="/workspace/checkin" [queryParams]="{id: loan.id}">Respond to check-in</ion-button>
+      } @else {
+      <ion-button fill="clear" (click)="run(cancelCheckin.bind(this, loan, request.id))"
+        >Cancel update request</ion-button
+      >
+      } }
+      <details>
+        <summary>Contact and reminders</summary>
+        @if (detail.phone) {
+        <p>Borrower phone number: {{ detail.phone }}</p>
+        } @if (loan.owner_id === userId && loan.status === 'borrowed') {
+        <ion-button fill="outline" [disabled]="busy" (click)="run(remind.bind(this, loan))"
+          >Send return reminder</ion-button
+        >
+        }
+      </details>
+      } @if (detail.checkins.length) {
+      <details>
+        <summary>Check-in history</summary>
+        @for (entry of detail.checkins; track entry.id) {
+        <p>
+          {{ entry.status === 'pending' ? 'Awaiting response' : entry.status }} - {{ entry.sent_at | date:'medium' }}
+        </p>
+        @if (entry.responded_at) {
+        <p>{{ checkinLabel(entry.condition_update) }} - {{ entry.responded_at | date:'medium' }}</p>
+        @if (entry.explanation) {
+        <p>{{ entry.explanation }}</p>
+        } @if (entry.estimated_return) {
+        <p>Estimated return {{ entry.estimated_return | date:'medium' }}</p>
+        } @if (entry.has_photo) {
+        <ion-button fill="outline" (click)="run(readCheckin.bind(this, loan, entry.id, 'photo'))"
+          >View update photo</ion-button
+        >
+        } @if (entry.has_audio) {
+        <ion-button fill="outline" (click)="run(readCheckin.bind(this, loan, entry.id, 'audio'))"
+          >Play update audio</ion-button
+        >
+        } } }
+      </details>
+      } @if (detail.proposals.length || loan.status === 'borrowed' || (loan.status === 'pending' && loan.owner_id ===
+      userId)) {
+      <details>
+        <summary>Schedule changes</summary>
+        @for (proposal of detail.proposals; track proposal.id) {
+        <p>
+          <strong>{{ proposal.kind.replaceAll('_', ' ') }} · {{ proposal.status }}</strong><br />
+          {{ proposal.reason }}<br />
+          @if (proposal.proposed_start) { Pickup {{ proposal.proposed_start | date:'medium' }}<br />
+          } Return {{ proposal.proposed_due | date:'medium' }} · Previous {{ proposal.previous_due | date:'medium' }}
+        </p>
+        @if (proposal.status === 'pending' && proposal.proposer_id !== userId) {
+        <ion-button [disabled]="busy" (click)="run(decideProposal.bind(this, loan, proposal.id, true))"
+          >Accept dates</ion-button
+        >
+        <ion-button fill="outline" [disabled]="busy" (click)="run(decideProposal.bind(this, loan, proposal.id, false))"
+          >Decline dates</ion-button
+        >
+        } } @if ((loan.status === 'borrowed' || (loan.status === 'pending' && loan.owner_id === userId)) &&
+        !detail.proposals.some(isPendingProposal)) { @if (loan.status === 'pending') {
+        <label>Proposed pickup <input type="datetime-local" [(ngModel)]="proposalStart" /></label> }
+        <label>Proposed return <input type="datetime-local" [(ngModel)]="proposalDue" /></label>
+        <ion-textarea
+          label="Reason"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="proposalReason"
+          maxlength="500"
+        ></ion-textarea>
+        <ion-button
+          [disabled]="busy"
+          (click)="run(propose.bind(this, loan, loan.status === 'pending' ? 'alternate_pickup' : loan.owner_id === userId ? 'early_return' : 'extension'))"
+        >
+          {{ loan.status === 'pending' ? 'Propose alternative dates' : loan.owner_id === userId ? 'Request early return'
+          : 'Request extension' }}
+        </ion-button>
+        }
+      </details>
+      } @if (detail.incidents.length || ['borrowed', 'return_requested'].includes(loan.status)) {
+      <details>
+        <summary>Lost or damaged equipment</summary>
+        @for (incident of detail.incidents; track incident.id) {
+        <p>
+          <strong>{{ incident.kind }} · {{ incident.resolved_at ? 'Resolved' : 'Open' }}</strong><br />{{
+          incident.description }}
+        </p>
+        @if (incident.resolution) {
+        <p>{{ incident.resolution }}</p>
+        } @if (incident.has_photo) {
+        <ion-button fill="outline" (click)="run(readIncidentPhoto.bind(this, loan, incident.id))"
+          >View incident photo</ion-button
+        >
+        } @if (!incident.resolved_at && incident.reporter_id === userId && device.native) {
+        <ion-button fill="outline" [disabled]="busy" (click)="run(incidentPhoto.bind(this, loan, incident.id))"
+          >Add incident photo</ion-button
+        >
+        } @if (!incident.resolved_at && loan.owner_id === userId) {
+        <ion-input
+          label="Resolution"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="incidentResolution"
+          maxlength="500"
+        ></ion-input>
+        <ion-button fill="outline" [disabled]="busy" (click)="run(resolveIncident.bind(this, loan, incident.id))"
+          >Resolve incident</ion-button
+        >
+        } } @if (['borrowed', 'return_requested'].includes(loan.status)) {
+        <label
+          >Incident type
+          <select [(ngModel)]="incidentKind">
+            <option value="damaged">Damaged</option>
+            <option value="lost">Lost</option>
+          </select></label
+        >
+        <ion-textarea
+          label="What happened?"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="incidentText"
+          maxlength="500"
+        ></ion-textarea>
+        <ion-button fill="outline" [disabled]="busy" (click)="run(record.bind(this, loan))">
+          {{ recordingId ? 'Stop recording (' + elapsed + ' s)' : 'Record incident audio' }}
+        </ion-button>
+        @if (audioDrafts[loan.id]; as draft) {
+        <audio controls [src]="draft.url"></audio>
+        <ion-button fill="clear" (click)="discardAudio(loan.id)">Discard recording</ion-button>
+        }
+        <ion-button fill="outline" [disabled]="busy || !!recordingId" (click)="run(reportIncident.bind(this, loan))"
+          >Report incident</ion-button
+        >
+        }
+      </details>
+      }
+      <h3>Timeline</h3>
+      <ol class="loan-timeline">
+        @for (event of detail.events; track event.id) {
+        <li>
+          <strong>{{ event.event_type.replaceAll('_', ' ') }}</strong> · {{ event.display_name || 'BorrowDesk' }}<small
+            >{{ event.created_at | date:'medium' }}</small
+          >
+          @if (event.note) {
+          <p>{{ event.note }}</p>
+          }
+        </li>
+        } @empty {
+        <li>Earlier loan history is shown in the dates above.</li>
+        }
+      </ol>
+      } @if (reports(loan).length) {
+      <details>
+        <summary>Condition evidence</summary>
+        @for (report of reports(loan); track report.stage) { @if (report.description) {
+        <p>{{ report.stage }}: {{ report.description }}</p>
+        } @if (report.photo) {
+        <ion-button
+          size="small"
+          fill="outline"
+          [disabled]="busy"
+          (click)="run(readEvidence.bind(this, loan, report.stage, 'photo'))"
+          >{{ report.stage }} photo</ion-button
+        >
+        } @if (report.audio) {
+        <ion-button
+          size="small"
+          fill="outline"
+          [disabled]="busy"
+          (click)="run(readEvidence.bind(this, loan, report.stage, 'audio'))"
+          >{{ report.stage }} audio</ion-button
+        >
+        } }
+      </details>
+      }
+    </section>
+    } @empty {
+    <p>No borrowing records.</p>
+    } @if (evidence) {
+    <section>
+      @if (evidenceKind === 'photo') { <img [src]="evidence" alt="Equipment condition" /> } @else {
+      <audio controls [src]="evidence"></audio> }
+      <ion-button fill="outline" [disabled]="busy" (click)="run(saveEvidence.bind(this))">Save evidence</ion-button>
+    </section>
+    }
+    <ion-button fill="outline" [disabled]="busy || !exportableLoans.length" (click)="run(exportCsv.bind(this))"
+      >Export borrowing records</ion-button
+    >
+    } @case ('profile') {
+    <section>
+      <h2>Personal details</h2>
+      @if (draftPhotoUrl) {
+      <div class="photo-draft">
+        <img class="circle-photo" [src]="draftPhotoUrl" alt="Profile photo preview" />
+        <div class="buttons">
+          <ion-button [disabled]="busy" (click)="run(saveProfilePhoto.bind(this))">Save profile photo</ion-button>
+          <ion-button fill="outline" [disabled]="busy" (click)="clearDraftPhoto()">Discard preview</ion-button>
+        </div>
+      </div>
+      } @else if (image) { <img class="circle-photo" [src]="image" alt="Your profile photo" /> }
+      <p>{{ api.profile?.email }}</p>
+      <ion-input label="Name" labelPlacement="stacked" fill="outline" [(ngModel)]="displayName"></ion-input>
+      <div class="profile-contact">
+        <ion-input
+          type="tel"
+          label="Mobile number (optional)"
+          placeholder="e.g. 09171234567"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="tel"
+          [(ngModel)]="phone"
+          maxlength="24"
+        ></ion-input>
+        <div class="profile-sharing">
+          <div>
+            <strong>Share mobile number</strong>
+            <p id="profile-sharing-help">
+              The equipment owner can see your number only while your return is overdue. Tap Save profile to apply
+              changes.
+            </p>
+          </div>
+          <ion-toggle
+            aria-label="Share mobile number"
+            aria-describedby="profile-sharing-help"
+            [checked]="sharePhone"
+            (ionChange)="sharePhone = $event.detail.checked"
+          ></ion-toggle>
+        </div>
+      </div>
+      <ion-button [disabled]="busy" (click)="run(updateProfile.bind(this))">Save profile</ion-button>
+      <div class="buttons profile-photo-actions">
+        @if (!profileCameraOpen) {
+        <ion-button fill="outline" [disabled]="busy" (click)="run(openProfileCamera.bind(this))">
+          {{ image ? 'Replace profile picture' : 'Take profile picture' }}
+        </ion-button>
+        <ion-button fill="outline" [disabled]="busy" (click)="profileUpload.click()">Pick from gallery</ion-button>
+        <input
+          hidden
+          type="file"
+          accept="image/*"
+          #profileUpload
+          (change)="run(stageProfilePhoto.bind(this, profileUpload.files?.[0])); profileUpload.value = ''"
+        />
+        }
+      </div>
+      @if (profileCameraOpen) {
+      <div class="profile-camera">
+        <video
+          #profileCamera
+          autoplay
+          playsinline
+          muted
+          (loadeddata)="profileCameraReady = true"
+          aria-label="Circular profile camera preview"
+        ></video>
+      </div>
+      <div class="buttons">
+        <ion-button [disabled]="busy || !profileCameraReady" (click)="run(captureProfilePhoto.bind(this))">
+          Capture photo
+        </ion-button>
+        <ion-button fill="outline" [disabled]="busy" (click)="closeProfileCamera()">Cancel</ion-button>
+      </div>
+      }
+    </section>
+    <section>
+      <h2>Account settings</h2>
+      <div class="buttons setting-option">
+        <ion-button fill="outline" routerLink="/workspace/my-items">My equipment</ion-button>
+        <ion-button fill="outline" routerLink="/workspace/loans">Export records</ion-button>
+      </div>
+      @if (device.native) {
+      <ion-toggle [checked]="notifications.reminders" (ionChange)="run(setReminders.bind(this, $event.detail.checked))"
+        >Device deadline reminders</ion-toggle
+      >
+      <ion-toggle [checked]="vibrationEnabled" (ionChange)="setVibration($event.detail.checked)"
+        >Vibration feedback</ion-toggle
+      >
+      } @if (device.native) {
+      <div class="setting-option">
+        <ion-toggle [checked]="shakeEnabled" (ionChange)="setShake($event.detail.checked)">Shake to refresh</ion-toggle>
+        <p>Shake to refresh My Items, Activity or Notifications.</p>
+      </div>
+      } @if (device.native) {
+      <div class="security-row">
+        <div>
+          <h3>Fingerprint sign-in</h3>
+          <p class="security-status" role="status" [class.enabled]="fingerprintEnabled">
+            {{ fingerprintEnabled ? 'Enabled for this account' : fingerprintAvailable ? 'Off for this account' :
+            'Unavailable on this device' }}
+          </p>
+          <p>
+            {{ fingerprintEnabled ? 'Sign out and choose Sign in with fingerprint next time.' : 'Enter your BorrowDesk
+            password below, then confirm the Android prompt.' }}
+          </p>
+        </div>
+        @if (fingerprintEnabled) {
+        <ion-button fill="outline" [disabled]="busy" (click)="run(disableBiometrics.bind(this))"
+          >Disable fingerprint sign-in</ion-button
+        >
+        } @else {
+        <form class="fingerprint-form" (ngSubmit)="enableBiometrics()">
+          <ion-input
+            name="fingerprintPassword"
+            type="password"
+            autocomplete="current-password"
+            label="BorrowDesk password"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="fingerprintPassword"
+          ></ion-input>
+          <ion-button type="submit" fill="outline" [disabled]="busy || fingerprintPending">
+            {{ fingerprintPending ? 'Waiting for Android…' : 'Enable fingerprint sign-in' }}
+          </ion-button>
+          @if (fingerprintError) {
+          <p role="alert" class="error">{{ fingerprintError }}</p>
+          }
+        </form>
+
+        }
+      </div>
+      }
+      <ion-button fill="outline" [disabled]="busy" (click)="run(logout.bind(this))">Sign out</ion-button>
+      <details class="password-settings">
+        <summary>Change password</summary>
+        <form (ngSubmit)="run(changePassword.bind(this))">
+          <ion-input
+            name="currentPassword"
+            label="Current password"
+            labelPlacement="stacked"
+            fill="outline"
+            type="password"
+            autocomplete="current-password"
+            [(ngModel)]="currentPassword"
+            required
+          ></ion-input>
+          <ion-input
+            name="newPassword"
+            label="New password"
+            labelPlacement="stacked"
+            fill="outline"
+            type="password"
+            autocomplete="new-password"
+            [(ngModel)]="newPassword"
+            required
+          ></ion-input>
+          <ion-button type="submit" [disabled]="busy || !currentPassword || !newPassword">Save new password</ion-button>
+        </form>
+      </details>
+    </section>
+    } @case ('add') {} @default {
+    <p>Page not found.</p>
+    } } @if (editing && (group || selected)) {
+    <section class="equipment-detail">
+      <h2>{{ selected ? 'Edit equipment' : 'New equipment' }}</h2>
+      <ion-input label="Name" labelPlacement="stacked" fill="outline" [(ngModel)]="fields.name"></ion-input>
+      <ion-input
+        label="Brand or model (optional)"
+        placeholder="e.g. Casio fx-991EX"
+        labelPlacement="stacked"
+        fill="outline"
+        [(ngModel)]="fields.brand"
+        maxlength="120"
+      ></ion-input>
+      <div class="buttons">
+        @if (device.native) {
+        <ion-button fill="outline" (click)="run(stageItemPhoto.bind(this))">Take equipment photo</ion-button> }
+        <ion-button fill="outline" (click)="newItemPhoto.click()">Pick equipment photo</ion-button>
+        <input
+          type="file"
+          hidden
+          accept="image/*"
+          #newItemPhoto
+          (change)="newItemPhoto.files?.[0] && run(stageItemPhoto.bind(this, newItemPhoto.files?.[0])); newItemPhoto.value = ''"
+        />
+      </div>
+      @if (draftPhotoUrl) {
+      <div class="photo-draft">
+        <img class="circle-photo" [src]="draftPhotoUrl" alt="Equipment photo preview" />
+        <ion-button fill="outline" [disabled]="busy" (click)="clearDraftPhoto()">Remove preview</ion-button>
+      </div>
+      }
+      <label
+        >Category
+        <select [(ngModel)]="categoryChoice">
+          <option value="">Choose a category</option>
+          @for (category of categories; track category) {
+          <option [value]="category">{{ category }}</option>
+          }
+          <option value="Other">Other</option>
+        </select>
+      </label>
+      @if (categoryChoice === 'Other') {
+      <ion-input
+        label="Specify category"
+        labelPlacement="stacked"
+        fill="outline"
+        maxlength="80"
+        [(ngModel)]="fields.category"
+      ></ion-input>
+      }
+      <ion-textarea
+        label="Description"
+        labelPlacement="stacked"
+        fill="outline"
+        [(ngModel)]="fields.description"
+      ></ion-textarea>
+      <p class="word-count" [class.error]="descriptionWords > 100">{{ descriptionWords }} / 100 words</p>
+      <label
+        >Condition
+        <select [(ngModel)]="conditionChoice">
+          @for (condition of conditionsList; track condition) {
+          <option [value]="condition">{{ condition }}</option>
+          } @if (selected && !conditionsList.includes(selected.current_condition)) {
+          <option [value]="selected.current_condition">{{ selected.current_condition }}</option>
+          }
+        </select>
+      </label>
+      @if (!selected || selected.status === 'available' || selected.status === 'unavailable') {
+      <label
+        >Availability
+        <select [(ngModel)]="fields.status">
+          <option value="available">Available</option>
+          <option value="unavailable">Unavailable</option>
+        </select></label
+      >
+      } @if (fields.status === 'unavailable') {
+      <label
+        >Unavailable reason
+        <select [(ngModel)]="fields.unavailable_reason">
+          <option value="">Select reason</option>
+          <option>Maintenance</option>
+          <option>Personal use</option>
+          <option>Damaged</option>
+          <option>Temporarily unavailable</option>
+        </select>
+      </label>
+      }
+      <details>
+        <summary>Pickup and lending rules (optional)</summary>
+        <ion-input
+          type="number"
+          min="1"
+          max="8760"
+          label="Maximum borrowing hours (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="fields.max_hours"
+        ></ion-input>
+        <ion-textarea
+          label="Pickup instructions"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="fields.pickup_instructions"
+          maxlength="500"
+        ></ion-textarea>
+        <ion-textarea
+          label="Lending restrictions"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="fields.lending_restrictions"
+          maxlength="500"
+        ></ion-textarea>
+      </details>
+      <ion-button [disabled]="busy || descriptionWords > 100" (click)="run(saveItem.bind(this))"
+        >Save equipment</ion-button
+      >
+      <ion-button fill="outline" (click)="cancelEditing()">Cancel</ion-button>
+    </section>
+    } @else if (selected; as item) {
+    <section class="equipment-detail" #itemDetail tabindex="-1" [attr.aria-label]="item.name">
+      @if (['groups', 'inventory', 'my-items'].includes(section)) {
+      <ion-button fill="outline" (click)="closeEquipment()">Back to equipment</ion-button>
+      }
+      <div class="equipment-summary">
+        @if (image) { <img class="circle-photo" [src]="image" alt="" /> }
+        <div>
+          <h2>{{ item.name }}</h2>
+          <p>
+            {{ item.category }} · <span class="item-state">{{ item.restricted_at ? 'Restricted' : item.status }}</span>
+          </p>
+        </div>
+      </div>
+      @if (item.owner_name) {
+      <p class="person-name">
+        @if (avatars[item.owner_id]) { <img class="avatar" [src]="avatars[item.owner_id]" alt="" /> } @else {
+        <span class="avatar fallback-avatar" aria-hidden="true">{{ item.owner_name.slice(0,1) }}</span> }
+        <span>{{ item.owner_id === userId ? "You own this item" : item.owner_name }}</span>
+      </p>
+      }
+      <p>{{ item.description }}</p>
+      <p>Condition: {{ item.current_condition }}</p>
+      @if (item.brand) {
+      <p>Brand or model: {{ item.brand }}</p>
+      } @if (item.max_hours) {
+      <p>Maximum loan: {{ item.max_hours }} hours</p>
+      } @if (item.pickup_instructions) {
+      <p>Pickup: {{ item.pickup_instructions }}</p>
+      } @if (item.lending_restrictions) {
+      <p>Lending rules: {{ item.lending_restrictions }}</p>
+      } @if (item.status === 'unavailable' && item.unavailable_reason) {
+      <p>{{ item.unavailable_reason }}</p>
+      } @if (item.my_loan; as loan) {
+      <p class="equipment-loan-status">Your borrowing is {{ loan.status.replaceAll('_', ' ') }}.</p>
+      }
+      <div class="equipment-action-row">
+        @if (item.owner_id === userId) {
+        <ion-button [disabled]="busy" (click)="startEditing(item)">Edit equipment</ion-button>
+        } @else if (item.my_loan; as loan) {
+        <ion-button routerLink="/workspace/loan" [queryParams]="{id: loan.id}">View my request</ion-button>
+        } @else if (!requesting && item.status === 'available' && !item.restricted_at) {
+        <ion-button (click)="requesting = true">Request to borrow</ion-button>
+        }
+      </div>
+      @if (requesting && !item.my_loan && item.owner_id !== userId && item.status === 'available' &&
+      !item.restricted_at) {
+      <div class="equipment-request">
+        <h3>Borrowing request</h3>
+        <ion-textarea label="Purpose" labelPlacement="stacked" fill="outline" [(ngModel)]="purpose"></ion-textarea>
+        <ion-textarea
+          label="Additional message (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="500"
+          [(ngModel)]="borrowerMessage"
+        ></ion-textarea>
+        <div class="equipment-date-fields">
+          <label>Pickup <input type="datetime-local" [(ngModel)]="start" /></label>
+          <label>Return <input type="datetime-local" [(ngModel)]="due" /></label>
+        </div>
+        @if (start && due) { @if (borrowHours <= 0) {
+        <p class="error">Return must be after pickup.</p>
+        } @else {
+        <p>Selected duration: {{ borrowHours.toFixed(1) }} hours</p>
+        } }
+        <div class="equipment-action-row">
+          <ion-button
+            [disabled]="busy || !purpose.trim() || !start || !due || borrowHours <= 0"
+            (click)="run(requestLoan.bind(this, item))"
+            >Submit request</ion-button
+          >
+          <ion-button fill="outline" (click)="resetBorrowForm()">Cancel request form</ion-button>
+        </div>
+      </div>
+      } @if (item.owner_id === userId || image) {
+      <details class="equipment-options">
+        <summary>{{ item.owner_id === userId ? 'Equipment options' : 'Photo options' }}</summary>
+        <div class="equipment-action-row equipment-option-buttons">
+          @if (item.owner_id === userId) { @if (['available', 'unavailable'].includes(item.status)) {
+          <ion-button fill="outline" [disabled]="busy" (click)="run(toggleAvailability.bind(this, item))"
+            >{{ item.status === 'available' ? 'Mark unavailable' : 'Mark available' }}</ion-button
+          >
+          } @if (device.native) {
+          <ion-button fill="outline" [disabled]="busy" (click)="run(itemPhoto.bind(this, item))"
+            >Take equipment photo</ion-button
+          >
+          }
+          <ion-button
+            fill="outline"
+            [disabled]="busy"
+            (click)="itemUpload.click()"
+            aria-label="Pick equipment photo from gallery"
+            >Pick from gallery</ion-button
+          >
+          <input
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            #itemUpload
+            (change)="itemUpload.files?.[0] && run(itemPhoto.bind(this, item, itemUpload.files?.[0])); itemUpload.value = ''"
+          />
+          @if (!item.has_open_loans && !['reserved', 'borrowed'].includes(item.status)) {
+          <ion-button color="danger" fill="outline" [disabled]="busy" (click)="run(deleteItem.bind(this, item))"
+            >Delete equipment</ion-button
+          >
+          } } @if (image) {
+          <ion-button
+            fill="outline"
+            [disabled]="busy"
+            (click)="run(saveMedia.bind(this, image, 'borrowdesk-equipment'))"
+            >Save photo</ion-button
+          >
+          }
+        </div>
+      </details>
+      }
+    </section>
+    }
+  </main>
+  <ion-toast
+    [isOpen]="!!notice"
+    [message]="notice"
+    [duration]="3000"
+    position="top"
+    (didDismiss)="notice = ''"
+  ></ion-toast>
+</ion-content>
+
+<ng-template #equipmentFilters>
+  <ion-input
+    label="Search equipment"
+    placeholder="Name, brand or category"
+    labelPlacement="stacked"
+    fill="outline"
+    [(ngModel)]="search"
+  ></ion-input>
+  <div class="equipment-filters">
+    <label
+      >Category
+      <select [(ngModel)]="category">
+        <option value="">All categories</option>
+        @for (entry of filterCategories; track entry) {
+        <option [value]="entry">{{ entry }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Availability
+      <select [(ngModel)]="status">
+        <option value="">All statuses</option>
+        <option value="available">Available</option>
+        <option value="reserved">Reserved</option>
+        <option value="borrowed">Borrowed</option>
+        <option value="unavailable">Unavailable</option>
+        @if (section === 'my-items') {
+        <option value="overdue">Overdue</option>
+        }
+      </select>
+    </label>
+  </div>
+  <div class="buttons">
+    @if (section !== 'my-items') {
+    <ion-toggle [checked]="mine" (ionChange)="mine = $event.detail.checked">My items only</ion-toggle>
+    }
+    <ion-button fill="outline" [disabled]="!search && !category && !status && !mine" (click)="resetEquipmentFilters()"
+      >Clear filters</ion-button
+    >
+  </div>
+</ng-template>
+<ng-template #equipmentRows>
+  @if (!busy) {
+  <p role="status">{{ visibleItems.length }} {{ visibleItems.length === 1 ? 'item' : 'items' }}</p>
+  }
+  <ul aria-label="Equipment">
+    @for (entry of visibleItems; track entry.id) {
+    <li>
+      <button type="button" [disabled]="busy" (click)="run(select.bind(this, entry))">
+        <span
+          ><strong>{{ entry.name }}</strong>
+          <small>{{ entry.category }} @if (section === 'my-items') { · {{ itemGroupName(entry) }} }</small></span
+        >
+        <span class="item-state">{{ entry.restricted_at ? 'Restricted' : entry.status }}</span>
+      </button>
+    </li>
+    } @empty { @if (!busy) {
+    <li>
+      {{ search || category || status || mine ? 'No equipment matches these filters.' : 'No equipment listed here yet.'
+      }}
+    </li>
+    } }
+  </ul>
+</ng-template>

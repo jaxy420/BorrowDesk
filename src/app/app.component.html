@@ -1,0 +1,19 @@
+<ion-app [class.authenticated]="showNavigation | async">
+  <ion-router-outlet></ion-router-outlet>
+  @if (showNavigation | async) {
+    <nav aria-label="Main navigation">
+      <strong>BorrowDesk</strong>
+      @for (link of links; track link.url) {
+        <a [routerLink]="link.url" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+          <span
+            >{{ link.label }}
+            @if (link.label === 'Activity' && notifications.unread()) {
+              <small class="nav-unread">{{ notifications.unread() }}</small>
+            }
+          </span>
+        </a>
+      }
+    </nav>
+  }
+</ion-app>
