@@ -1,4 +1,4 @@
-# BorrowDesk
+# BorrowDesk/Concepcion_John_Julius
 
 BorrowDesk is a private equipment-sharing app for groups. The Ionic Angular app runs in a browser and on Android. Its Express API uses MariaDB to store accounts, equipment, and loan history.
 
